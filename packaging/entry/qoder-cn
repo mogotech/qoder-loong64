@@ -1,0 +1,21 @@
+#!/bin/sh
+# Qoder CN（玲珑包）启动器，由 linglong.yaml 的 build 安装到 files/bin/qoder-cn。
+# 程序本体原样放在 files/opt/Qoder CN/；这里只补上沙箱内需要的环境变量，参数原样透传给程序。
+set -e
+
+# /opt/apps/<应用 ID>/files
+FILES="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+APP_DIR="${FILES}/opt/Qoder CN"
+
+# 输入法：玲珑沙箱会带入宿主机的 GTK_IM_MODULE（如 fcitx），但 base 里没有对应的 GTK 模块，
+# GTK 会退回到不支持中文的 simple 模块。改用 base 自带的 XIM 模块，经 XMODIFIERS 连接宿主机输入法。
+IM_DIR=/usr/lib/loongarch64-linux-gnu/gtk-3.0/3.0.0/immodules
+if [ -n "${GTK_IM_MODULE:-}" ] && [ ! -e "${IM_DIR}/im-${GTK_IM_MODULE}.so" ] && [ -n "${XMODIFIERS#*=}" ]; then
+    GTK_IM_MODULE=xim
+    export GTK_IM_MODULE
+fi
+
+# Chromium 沙箱：包内的 chrome-sandbox 在玲珑里拿不到 SUID，但 Chromium 的沙箱在 ll-box 内仍能正常建立，
+# 所以不加 --no-sandbox。个别环境因此启动失败时，经本启动器把参数透传给程序即可关闭：
+#   ll-cli run cn.qoder.qoder-cn -- --no-sandbox
+exec "$APP_DIR/qoder-cn" "$@"

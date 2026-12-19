@@ -1,0 +1,10 @@
+# 输入（官方 deb）与构建中间产物
+packaging/linglong/
+*.deb
+
+# 导出产物
+dist/
+*.uab
+*.layer
+
+linglong-run.log

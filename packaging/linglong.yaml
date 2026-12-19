@@ -1,0 +1,68 @@
+# Qoder CN（官方 loongarch64 deb，UOS 20 旧世界 ABI）封装为如意玲珑（linglong）包。
+#
+# 不要把 base 改成 org.deepin.base：旧世界二进制依赖 GLIBC_2.27，新世界 glibc 不提供，
+# 换 base 后在动态链接阶段就会失败。
+#
+# 手工构建：
+#   mkdir -p linglong/sources
+#   cp /path/to/Qoder-CN-linux-loongarch64.deb linglong/sources/
+#   ll-builder build --skip-fetch-source
+# 通常用仓库根目录的 build.sh（含输入校验、启动检查和导出）。
+# 需要 base 之外、来自旧世界发行版的运行库时，放进 ${PREFIX}/lib/loongarch64-linux-gnu/，
+# 不要混入新世界（deepin 25 及以后）的库。
+version: "1"
+
+package:
+  id: cn.qoder.qoder-cn
+  name: Qoder CN
+  version: 0.6.11.0
+  kind: app
+  description: |
+    Qoder CN 桌面版（AI 编程 IDE），loongarch64 / UOS 20 旧世界 ABI。
+    由官方 deb 原样封装，程序文件未做修改。
+  architecture: loong64
+
+command: [qoder-cn]
+
+base: org.deepin.foundation/20.0.0
+
+sources:
+  - kind: local
+    name: Qoder-CN-linux-loongarch64.deb
+
+buildext:
+  apt:
+    # 官方 deb 还声明依赖 libnotify4（桌面通知）和 libsecret-1-0（凭据加密存储），base 里没有这两个库。
+    # base 的构建环境 apt 源（pools.uniontech.com，UOS 1070 eagle）已无法解析，构建时拉不到旧世界版本；
+    # Electron 对这两个库是运行时按需加载，缺失不影响启动。
+    build_depends: []
+    depends: []
+
+build: |
+  set -e
+  : "${LINGLONG_APPID:=cn.qoder.qoder-cn}"
+  APP="Qoder CN"
+  DEB=/project/linglong/sources/Qoder-CN-linux-loongarch64.deb
+  SRC="$(mktemp -d)"
+  dpkg-deb -x "${DEB}" "${SRC}"
+
+  # 1) 程序本体：保持 deb 内的相对布局（/opt/Qoder CN），不拆开重排
+  mkdir -p "${PREFIX}/opt/${APP}"
+  cp -a "${SRC}/opt/${APP}/." "${PREFIX}/opt/${APP}/"
+
+  # 2) 启动脚本（files/bin/qoder-cn）
+  install -Dm755 /project/entry/qoder-cn "${PREFIX}/bin/qoder-cn"
+
+  # 3) desktop 文件：Exec 与 command 保持一致，Icon 改成应用 ID
+  DESKTOP="${PREFIX}/share/applications/${LINGLONG_APPID}.linyaps.desktop"
+  install -Dm644 "${SRC}/usr/share/applications/qoder-cn.desktop" "${DESKTOP}"
+  sed -i 's#^Exec=.*#Exec=qoder-cn --open-file %U#' "${DESKTOP}"
+  sed -i 's#^Icon=.*#Icon='"${LINGLONG_APPID}"'#' "${DESKTOP}"
+
+  # 4) 图标
+  for src in "${SRC}"/usr/share/icons/hicolor/*/apps/qoder-cn.png; do
+      size="$(basename "$(dirname "$(dirname "${src}")")")"
+      install -Dm644 "${src}" "${PREFIX}/share/icons/hicolor/${size}/apps/${LINGLONG_APPID}.png"
+  done
+
+  rm -rf "${SRC}"
