@@ -15,7 +15,7 @@ version: "1"
 package:
   id: cn.qoder.qoder-cn
   name: Qoder CN
-  version: 0.6.11.0
+  version: 0.6.11.1
   kind: app
   description: |
     Qoder CN 桌面版（AI 编程 IDE），loongarch64 / UOS 20 旧世界 ABI。

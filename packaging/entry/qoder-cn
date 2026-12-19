@@ -15,7 +15,10 @@ if [ -n "${GTK_IM_MODULE:-}" ] && [ ! -e "${IM_DIR}/im-${GTK_IM_MODULE}.so" ] &&
     export GTK_IM_MODULE
 fi
 
-# Chromium 沙箱：包内的 chrome-sandbox 在玲珑里拿不到 SUID，但 Chromium 的沙箱在 ll-box 内仍能正常建立，
-# 所以不加 --no-sandbox。个别环境因此启动失败时，经本启动器把参数透传给程序即可关闭：
-#   ll-cli run cn.qoder.qoder-cn -- --no-sandbox
+# Chromium 沙箱：在 base org.deepin.foundation 里，Chromium 的 seccomp 过滤器会以 SIGSYS 杀掉登录后的
+# 工作台渲染进程（表现为"窗口未能恢复"、窗口空白）。这里只关闭 seccomp 过滤这一层，命名空间沙箱仍然保留。
+# 需要连 Chromium 沙箱一并关闭时，经本启动器透传参数（-- 后面要先写启动器名）：
+#   ll-cli run cn.qoder.qoder-cn -- qoder-cn --no-sandbox
+set -- --disable-seccomp-filter-sandbox "$@"
+
 exec "$APP_DIR/qoder-cn" "$@"

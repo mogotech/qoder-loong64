@@ -56,6 +56,11 @@ if [ "$(readlink -f "${DEB}")" != "$(readlink -f "${STAGED}")" ]; then
 fi
 
 # 3) 构建（--skip-strip-symbols：不剥离程序文件的符号，保持原样）
+# ll-builder 构建末尾的运行时检查会和运行中的实例共用同一个容器目录，必须先退出已安装的 Qoder CN
+if pgrep -f "^/opt/apps/${APP_ID}/files/opt/Qoder CN/qoder-cn" >/dev/null 2>&1; then
+    echo "Qoder CN 正在运行，请先退出再构建（否则 ll-builder 的运行时检查会失败）" >&2
+    exit 1
+fi
 ( cd "${PROJECT}" && ll-builder build --skip-fetch-source --skip-strip-symbols )
 
 # 4) 启动检查：进程存活 30 秒视为通过（timeout 返回 124），与 linyaps-packager-skill 的兼容性测试一致

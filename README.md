@@ -13,12 +13,12 @@
 | `org.deepin.foundation/20.0.0` | 旧世界 base，安装时自动拉取 |
 | `la_ow_syscall` 内核模块 | 仅新世界系统（deepin 25/27 等）需要：`sudo apt install liblol-dkms && sudo modprobe la_ow_syscall`。没有它应用启动即崩溃（退出码 133/139） |
 
-目前只在 deepin 27（loong64，X11 会话）上验证过，验证到欢迎 / 登录窗口正常显示为止，登录后的功能没有验证。
+目前只在 deepin 27（loong64，X11 会话）上验证过，验证到登录后的工作台界面正常显示为止，各项功能没有逐一验证。
 
 ## 安装
 
 ```bash
-ll-cli install cn.qoder.qoder-cn_0.6.11.0_loong64_binary.uab
+ll-cli install cn.qoder.qoder-cn_0.6.11.1_loong64_binary.uab
 ll-cli run cn.qoder.qoder-cn
 ```
 
@@ -36,18 +36,22 @@ cd qoder-loong64
 ./build.sh ~/Downloads/Qoder-CN-linux-loongarch64.deb
 
 # 产物
-dist/cn.qoder.qoder-cn_0.6.11.0_loong64_binary.uab
+dist/cn.qoder.qoder-cn_0.6.11.1_loong64_binary.uab
 dist/SHA256SUMS
 ```
 
 `build.sh` 依次执行：校验 deb 的 sha256、包名、版本、架构 → `ll-builder build` → 启动检查（进程存活 30 秒）
 → `ll-builder export`。没有桌面环境时加 `--skip-run`。
 
+构建前先退出正在运行的 Qoder CN：`ll-builder` 构建末尾的运行时检查会和运行中的实例共用同一个容器目录，
+报 `cannot copy: File exists` 而失败。`build.sh` 检测到它在运行时会直接退出。
+
 ### 升级到新版本
 
 1. 下载新版官方 deb。
 2. 更新 `scripts/versions.sh`（deb 版本、sha256）和 `packaging/linglong.yaml` 的 `package.version`
-   （上游版本补成四段：`1:0.6.11` → `0.6.11.0`）。
+   （上游版本加打包修订号，共四段：`1:0.6.11` → `0.6.11.1`。只改打包脚本、启动器而上游 deb 不变时，
+   递增第四段，否则 `ll-cli install` 会报"应用程序已经安装"）。
 3. 重新运行 `./build.sh`。
 
 ## 与原生 deb 的差异、已知限制
@@ -59,13 +63,17 @@ dist/SHA256SUMS
 | 集成终端、Agent 的执行环境 | 在玲珑沙箱内运行，看到的是 base 的用户态（有 bash、gcc、python3，没有 git、ssh、curl），不是宿主机的工具链 |
 | 应用内自动更新 | 沙箱内装不了更新包，请用新版官方 deb 重新构建 |
 | 外部链接、默认浏览器 | base 里没有 `xdg-settings`；能否调起宿主机浏览器未验证 |
-| GPU 加速 | 验证用的机器上 GPU 进程初始化失败，Chromium 回退到软件渲染 |
+| 风控身份（UMID） | 日志里反复出现 `UMID 风控身份获取失败`（启动子进程报 `ENOENT`，重试很频繁）：沙箱里缺少它要调用的某个本机程序。对登录、账号功能的影响没有验证 |
+| GPU 加速 | 验证用的机器上 GPU 进程反复初始化失败，Chromium 回退到软件渲染；工作台界面在这种状态下能正常显示 |
 
-Chromium 自身的沙箱在玲珑里可以正常建立（包内的 `chrome-sandbox` 虽然拿不到 SUID），所以启动器不加
-`--no-sandbox`。个别环境因此启动失败时，把参数透传给程序即可：
+Chromium 的 seccomp 沙箱在这个 base 里会把登录后的工作台渲染进程杀掉（stderr 里出现
+`Sanity checks are failing after receiving SIGSYS`，界面上是"窗口未能恢复"、窗口空白）。所以启动器默认加了
+`--disable-seccomp-filter-sandbox`：只关闭 seccomp 过滤这一层，命名空间沙箱仍然保留。
+
+需要连 Chromium 沙箱一并关闭时，把参数透传给程序（`--` 后面要先写启动器名 `qoder-cn`）：
 
 ```bash
-ll-cli run cn.qoder.qoder-cn -- --no-sandbox
+ll-cli run cn.qoder.qoder-cn -- qoder-cn --no-sandbox
 ```
 
 ## 目录结构
