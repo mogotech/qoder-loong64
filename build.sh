@@ -6,7 +6,7 @@
 #   --skip-checksum   不校验 deb 的 sha256（换上游版本时用，并更新 scripts/versions.sh）
 #   --skip-run        跳过启动检查（无桌面环境时用）
 #
-# 产物: dist/<应用 ID>_<版本>_loong64_binary.uab，安装: ll-cli install dist/*.uab
+# 产物: dist/<应用 ID>_<版本>_loong64.uab，安装: ll-cli install dist/*.uab
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -82,7 +82,7 @@ fi
 
 # 5) 导出
 mkdir -p "${DIST}"
-UAB="${DIST}/${APP_ID}_${APP_VERSION}_loong64_binary.uab"
+UAB="${DIST}/${APP_ID}_${APP_VERSION}_loong64.uab"
 rm -f "${UAB}"
 ( cd "${PROJECT}" && ll-builder export -o "${UAB}" )
 ( cd "${DIST}" && sha256sum "$(basename "${UAB}")" > SHA256SUMS )

@@ -18,7 +18,7 @@
 ## 安装
 
 ```bash
-ll-cli install cn.qoder.qoder-cn_0.6.11.1_loong64_binary.uab
+ll-cli install cn.qoder.qoder-cn_0.6.11.1_loong64.uab
 ll-cli run cn.qoder.qoder-cn
 ```
 
@@ -36,7 +36,7 @@ cd qoder-loong64
 ./build.sh ~/Downloads/Qoder-CN-linux-loongarch64.deb
 
 # 产物
-dist/cn.qoder.qoder-cn_0.6.11.1_loong64_binary.uab
+dist/cn.qoder.qoder-cn_0.6.11.1_loong64.uab
 dist/SHA256SUMS
 ```
 
